@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JokeBrain — Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e0a;
+    --surface: #111611;
+    --surface2: #161d16;
+    --border: #1e2a1e;
+    --border2: #243024;
+    --accent: #2ecc71;
+    --accent2: #27ae60;
+    --accent-dim: rgba(46,204,113,0.08);
+    --text: #e8f0e8;
+    --text2: #7a9a7a;
+    --text3: #4a6a4a;
+    --red: #e74c3c;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 24px;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 10% 0%, rgba(46,204,113,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 90% 100%, rgba(46,204,113,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .everything { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; }
+  .topbar { margin-bottom: 28px; }
+  .status-dot {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 9px; color: var(--accent);
+    letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .status-dot::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .logo { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--text); line-height: 1; }
+  .logo span { color: var(--accent); }
+  .tagline { font-size: 12px; color: var(--text2); margin-top: 4px; letter-spacing: .02em; }
+  .team-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-dim); border: 0.5px solid var(--border2);
+    border-radius: 4px; padding: 4px 10px;
+    font-family: var(--mono); font-size: 10px; color: var(--accent);
+    letter-spacing: .08em; margin-top: 10px;
+  }
+  .selector-panel {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+    display: flex; gap: 12px; align-items: center; margin-bottom: 20px;
+  }
+  .selector-panel select {
+    flex: 1; background: var(--surface2); border: 0.5px solid var(--border2);
+    border-radius: 8px; color: var(--text); font-family: var(--sans);
+    font-size: 14px; padding: 10px 14px; outline: none; cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a9a7a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+    padding-right: 36px; transition: border-color .2s;
+  }
+  .selector-panel select:focus { border-color: var(--accent); }
+  .selector-panel select option { background: #111611; }
+  .fetch-btn {
+    background: var(--accent); color: #0a0e0a; border: none;
+    border-radius: 8px; padding: 10px 22px; font-family: var(--sans);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: background .15s, transform .1s; white-space: nowrap;
+  }
+  .fetch-btn:hover { background: var(--accent2); }
+  .fetch-btn:active { transform: scale(0.97); }
+  .fetch-btn:disabled { background: var(--border2); color: var(--text3); cursor: not-allowed; }
+  .spin { animation: spin .7s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-area { display: none; }
+  .result-area.visible { display: block; animation: fadeUp .4s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .cat-header {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 12px; padding: 20px 22px;
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  }
+  .cat-icon { font-size: 36px; margin-right: 14px; }
+  .cat-name { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); }
+  .cat-meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .safety-badge {
+    font-family: var(--mono); font-size: 10px; padding: 4px 10px;
+    border-radius: 4px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700;
+  }
+  .safety-badge.safe { background: rgba(46,204,113,0.12); color: var(--accent); border: 0.5px solid rgba(46,204,113,0.25); }
+  .safety-badge.unsafe { background: rgba(231,76,60,0.12); color: var(--red); border: 0.5px solid rgba(231,76,60,0.25); }
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; font-family: var(--mono); margin-bottom: 8px; }
+  .stat-value { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--text); }
+  .admin-card { background: var(--text); border-radius: 10px; padding: 14px 16px; }
+  .admin-label { font-size: 10px; color: #4a6a4a; text-transform: uppercase; letter-spacing: .1em; font-family: var(--mono); margin-bottom: 4px; }
+  .admin-name { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--bg); }
+  .joke-card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 12px; padding: 22px; margin-bottom: 14px;
+    position: relative; overflow: hidden;
+  }
+  .joke-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .card-label {
+    font-family: var(--mono); font-size: 10px; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .12em; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-label::after { content: ''; flex: 1; height: 0.5px; background: var(--border2); }
+  .joke-setup { font-size: 17px; color: var(--text); line-height: 1.8; }
+  .joke-delivery {
+    margin-top: 14px; padding-top: 14px; border-top: 0.5px solid var(--border2);
+    font-size: 17px; color: var(--accent); font-weight: 600; line-height: 1.8;
+  }
+  .null-delivery {
+    margin-top: 12px; font-size: 12px; color: var(--text3);
+    font-family: var(--mono); padding: 6px 10px;
+    background: var(--accent-dim); border-radius: 4px; display: inline-block;
+  }
+  .error-box {
+    background: rgba(231,76,60,0.08); border: 0.5px solid rgba(231,76,60,0.25);
+    border-radius: 10px; padding: 18px 20px; color: var(--red);
+    font-family: var(--mono); font-size: 13px; display: none; margin-bottom: 14px;
+  }
+  .error-box.visible { display: block; animation: fadeUp .3s ease; }
+  .footer { margin-top: 28px; display: flex; align-items: center; gap: 12px; }
+  .footer-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--surface); border: 0.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .footer-text { font-family: var(--mono); font-size: 11px; color: var(--text3); letter-spacing: .05em; }
+  .api-status { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+  .api-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div class="everything">
+
+  <div class="topbar">
+    <div class="status-dot">System node active</div>
+    <div class="logo">Joke<span>BRAIN</span></div>
+    <div class="tagline">Joke & Trivia Intelligence v1</div>
+    <div class="team-badge">&#9679; Admin: YOUR TEAM NAME</div>
+  </div>
+
+  <div class="selector-panel">
+    <select id="category-select">
+      <option value="" disabled selected>Select a joke category...</option>
+      <option value="Dad">Dad — Classic dad jokes</option>
+      <option value="Programming">Programming — Tech &amp; coding jokes</option>
+      <option value="Pun">Pun — Wordplay jokes</option>
+      <option value="Misc">Misc — Random jokes</option>
+      <option value="Dark">Dark — Dark humor</option>
+      <option value="Spooky">Spooky — Halloween jokes</option>
+      <option value="Christmas">Christmas — Holiday jokes</option>
+    </select>
+    <button class="fetch-btn" id="fetch-btn" onclick="fetchData()">
+      <span id="btn-icon">&#9889;</span> Analyze
+    </button>
+  </div>
+
+  <div class="error-box" id="error-box"></div>
+
+  <div class="result-area" id="result-area">
+
+    <div class="cat-header">
+      <div style="display:flex;align-items:center">
+        <div class="cat-icon" id="cat-icon">&#128514;</div>
+        <div>
+          <div class="cat-name" id="cat-name">—</div>
+          <div class="cat-meta" id="cat-meta">—</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+        <div class="safety-badge safe" id="safety-badge">SAFE</div>
+        <div class="admin-card">
+          <div class="admin-label">System admin</div>
+          <div class="admin-name">YOUR TEAM</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Joke type</div>
+        <div class="stat-value" id="stat-type">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Language</div>
+        <div class="stat-value" id="stat-lang">—</div>
+      </div>
+    </div>
+
+    <div class="joke-card">
+      <div class="card-label">Joke output</div>
+      <div class="joke-setup" id="joke-setup">—</div>
+      <div id="joke-delivery-area"></div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <div class="footer-dot">&#128514;</div>
+    <div class="footer-text">JokeBrain Dashboard — IT322 Integrative Programming</div>
+    <div class="api-status"><div class="dot"></div>API v1 connected</div>
+  </div>
+
+</div>
+
+<script>
+const ICONS = {
+  Dad:'&#128514;', Programming:'&#128187;', Pun:'&#129300;',
+  Misc:'&#127922;', Dark:'&#128373;', Spooky:'&#128123;', Christmas:'&#127877;'
+};
+
+async function fetchData() {
+  const cat = document.getElementById('category-select').value;
+  if (!cat) { alert('Please select a category first!'); return; }
+
+  const btn = document.getElementById('fetch-btn');
+  const icon = document.getElementById('btn-icon');
+  btn.disabled = true;
+  icon.innerHTML = '<span class="spin">&#8635;</span>';
+  document.getElementById('result-area').classList.remove('visible');
+  document.getElementById('error-box').classList.remove('visible');
+
+  try {
+    const res = await fetch(`http://127.0.0.1:8000/api/v1/joke-trivia-summary/?category=${cat}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      const eb = document.getElementById('error-box');
+      eb.textContent = `Error ${res.status}: ${data.error || 'Unknown error'}`;
+      eb.classList.add('visible');
+      return;
+    }
+
+    document.getElementById('cat-icon').innerHTML = ICONS[cat] || '&#128514;';
+    document.getElementById('cat-name').textContent = data.category;
+    document.getElementById('cat-meta').textContent = `JokeAPI  ·  ${data.joke_type} format`;
+
+    const safeBadge = document.getElementById('safety-badge');
+    safeBadge.textContent = data.joke_is_safe ? 'SAFE' : 'MATURE';
+    safeBadge.className = 'safety-badge ' + (data.joke_is_safe ? 'safe' : 'unsafe');
+
+    document.getElementById('stat-type').textContent = data.joke_type.toUpperCase();
+    document.getElementById('stat-lang').textContent = data.joke_language.toUpperCase();
+    document.getElementById('joke-setup').textContent = data.joke_setup;
+
+    const delivArea = document.getElementById('joke-delivery-area');
+    if (data.joke_delivery) {
+      delivArea.innerHTML = `<div class="joke-delivery">${data.joke_delivery}</div>`;
+    } else {
+      delivArea.innerHTML = `<div class="null-delivery">single-line joke — no delivery</div>`;
+    }
+
+    document.getElementById('result-area').classList.add('visible');
+
+  } catch(e) {
+    const eb = document.getElementById('error-box');
+    eb.textContent = 'Connection failed. Make sure you ran: python manage.py runserver';
+    eb.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    icon.innerHTML = '&#9889;';
+  }
+}
+</script>
+</body>
+</html>
