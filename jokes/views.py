@@ -1,3 +1,4 @@
+# Joke Trivia API - Integrates JokeAPI and Open Trivia DB
 import requests
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -70,6 +71,13 @@ class JokeTriviaView(APIView):
                 {"error": "Failed to fetch joke data"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
+        
+        if joke_data.get('error') == True:
+            return Response({
+                "error": f"No joke found for category '{category}'",
+                "message": joke_data.get('message', 'No results returned from JokeAPI')
+            },
+            status=status.HTTP_404_NOT_FOUND)
 
         # Call API 2: Open Trivia DB
         trivia_cat = TRIVIA_CATEGORY_MAP[category]
@@ -86,6 +94,13 @@ class JokeTriviaView(APIView):
                 {"error": "Failed to fetch trivia data"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
+        
+        if not trivia.get('results'):
+            return Response({
+                "error": f"No trivia found for category '{category}'",
+                "message": "No results returned from Open Trivia DB"
+            },
+            status=status.HTTP_404_NOT_FOUND)
 
         # Transform: handle twopart vs single jokes
         if joke_data['type'] == 'twopart':

@@ -1,3 +1,4 @@
+<!-- JokeBrain Dashboard — IT322 Integrative Programming -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,6 +20,7 @@
     --text2: #7a9a7a;
     --text3: #4a6a4a;
     --red: #e74c3c;
+    --amber: #f39c12;
     --mono: 'Space Mono', monospace;
     --sans: 'DM Sans', sans-serif;
   }
@@ -108,10 +110,13 @@
   }
   .safety-badge.safe { background: rgba(46,204,113,0.12); color: var(--accent); border: 0.5px solid rgba(46,204,113,0.25); }
   .safety-badge.unsafe { background: rgba(231,76,60,0.12); color: var(--red); border: 0.5px solid rgba(231,76,60,0.25); }
-  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
   .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 10px; padding: 16px 18px; }
   .stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; font-family: var(--mono); margin-bottom: 8px; }
   .stat-value { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--text); }
+  .stat-value.easy { color: var(--accent); }
+  .stat-value.medium { color: var(--amber); }
+  .stat-value.hard { color: var(--red); }
   .admin-card { background: var(--text); border-radius: 10px; padding: 14px 16px; }
   .admin-label { font-size: 10px; color: #4a6a4a; text-transform: uppercase; letter-spacing: .1em; font-family: var(--mono); margin-bottom: 4px; }
   .admin-name { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--bg); }
@@ -123,6 +128,15 @@
   .joke-card::before {
     content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
     background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .trivia-card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 12px; padding: 22px; margin-bottom: 14px;
+    position: relative; overflow: hidden;
+  }
+  .trivia-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--amber), transparent);
   }
   .card-label {
     font-family: var(--mono); font-size: 10px; color: var(--text3);
@@ -140,6 +154,21 @@
     font-family: var(--mono); padding: 6px 10px;
     background: var(--accent-dim); border-radius: 4px; display: inline-block;
   }
+  .trivia-question { font-size: 16px; color: var(--text); line-height: 1.8; margin-bottom: 16px; }
+  .trivia-answer-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .answer-label { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; }
+  .answer-value {
+    background: rgba(46,204,113,0.1); border: 0.5px solid rgba(46,204,113,0.25);
+    border-radius: 6px; padding: 5px 12px; font-family: var(--mono); font-size: 13px; color: var(--accent);
+  }
+  .diff-badge {
+    margin-left: auto; font-family: var(--mono); font-size: 10px;
+    padding: 4px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .diff-badge.easy { background: rgba(46,204,113,0.1); color: var(--accent); border: 0.5px solid rgba(46,204,113,0.2); }
+  .diff-badge.medium { background: rgba(243,156,18,0.1); color: var(--amber); border: 0.5px solid rgba(243,156,18,0.2); }
+  .diff-badge.hard { background: rgba(231,76,60,0.1); color: var(--red); border: 0.5px solid rgba(231,76,60,0.2); }
+  .trivia-topic { margin-top: 10px; font-size: 12px; color: var(--text3); font-family: var(--mono); }
   .error-box {
     background: rgba(231,76,60,0.08); border: 0.5px solid rgba(231,76,60,0.25);
     border-radius: 10px; padding: 18px 20px; color: var(--red);
@@ -164,13 +193,12 @@
     <div class="status-dot">System node active</div>
     <div class="logo">Joke<span>BRAIN</span></div>
     <div class="tagline">Joke & Trivia Intelligence v1</div>
-    <div class="team-badge">&#9679; Admin: YOUR TEAM NAME</div>
+    <div class="team-badge">&#9679; Admin: Team Pitik</div>
   </div>
 
   <div class="selector-panel">
     <select id="category-select">
       <option value="" disabled selected>Select a joke category...</option>
-      <option value="Dad">Dad — Classic dad jokes</option>
       <option value="Programming">Programming — Tech &amp; coding jokes</option>
       <option value="Pun">Pun — Wordplay jokes</option>
       <option value="Misc">Misc — Random jokes</option>
@@ -199,7 +227,7 @@
         <div class="safety-badge safe" id="safety-badge">SAFE</div>
         <div class="admin-card">
           <div class="admin-label">System admin</div>
-          <div class="admin-name">YOUR TEAM</div>
+          <div class="admin-name">Team Pitik</div>
         </div>
       </div>
     </div>
@@ -208,6 +236,10 @@
       <div class="stat-card">
         <div class="stat-label">Joke type</div>
         <div class="stat-value" id="stat-type">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Difficulty</div>
+        <div class="stat-value" id="stat-diff">—</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Language</div>
@@ -221,6 +253,17 @@
       <div id="joke-delivery-area"></div>
     </div>
 
+    <div class="trivia-card">
+      <div class="card-label">Trivia question</div>
+      <div class="trivia-question" id="trivia-question">—</div>
+      <div class="trivia-answer-row">
+        <span class="answer-label">Answer:</span>
+        <span class="answer-value" id="trivia-answer">—</span>
+        <span class="diff-badge easy" id="trivia-diff-badge">easy</span>
+      </div>
+      <div class="trivia-topic" id="trivia-topic">—</div>
+    </div>
+
   </div>
 
   <div class="footer">
@@ -231,11 +274,19 @@
 
 </div>
 
+<textarea id="decoder" style="display:none"></textarea>
+
 <script>
 const ICONS = {
-  Dad:'&#128514;', Programming:'&#128187;', Pun:'&#129300;',
+  Programming:'&#128187;', Pun:'&#129300;',
   Misc:'&#127922;', Dark:'&#128373;', Spooky:'&#128123;', Christmas:'&#127877;'
 };
+
+function decodeHTML(str) {
+  const el = document.getElementById('decoder');
+  el.value = str;
+  return el.value;
+}
 
 async function fetchData() {
   const cat = document.getElementById('category-select').value;
@@ -261,7 +312,7 @@ async function fetchData() {
 
     document.getElementById('cat-icon').innerHTML = ICONS[cat] || '&#128514;';
     document.getElementById('cat-name').textContent = data.category;
-    document.getElementById('cat-meta').textContent = `JokeAPI  ·  ${data.joke_type} format`;
+    document.getElementById('cat-meta').textContent = `JokeAPI + Open Trivia DB  ·  ${data.joke_type} format`;
 
     const safeBadge = document.getElementById('safety-badge');
     safeBadge.textContent = data.joke_is_safe ? 'SAFE' : 'MATURE';
@@ -269,14 +320,27 @@ async function fetchData() {
 
     document.getElementById('stat-type').textContent = data.joke_type.toUpperCase();
     document.getElementById('stat-lang').textContent = data.joke_language.toUpperCase();
-    document.getElementById('joke-setup').textContent = data.joke_setup;
 
+    const diff = data.trivia_difficulty;
+    const diffEl = document.getElementById('stat-diff');
+    diffEl.textContent = diff.charAt(0).toUpperCase() + diff.slice(1);
+    diffEl.className = 'stat-value ' + diff;
+
+    document.getElementById('joke-setup').textContent = data.joke_setup;
     const delivArea = document.getElementById('joke-delivery-area');
     if (data.joke_delivery) {
       delivArea.innerHTML = `<div class="joke-delivery">${data.joke_delivery}</div>`;
     } else {
       delivArea.innerHTML = `<div class="null-delivery">single-line joke — no delivery</div>`;
     }
+
+    document.getElementById('trivia-question').textContent = decodeHTML(data.trivia_question);
+    document.getElementById('trivia-answer').textContent = decodeHTML(data.trivia_correct_answer);
+    document.getElementById('trivia-topic').textContent = 'Topic: ' + data.trivia_topic;
+
+    const diffBadge = document.getElementById('trivia-diff-badge');
+    diffBadge.textContent = diff;
+    diffBadge.className = 'diff-badge ' + diff;
 
     document.getElementById('result-area').classList.add('visible');
 
