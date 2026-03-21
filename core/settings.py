@@ -1,3 +1,4 @@
+# Django settings for Joje Trivia API
 """
 Django settings for core project.
 
